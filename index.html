@@ -71,8 +71,8 @@ const blank=()=>({hist:[],days:{},cats:{},best:{},items:{},set:{theme:'light',d:
 let S=blank();try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save progress.')}};
 const day=(t=Date.now())=>new Date(t).toLocaleDateString('en-CA'),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-const MODES={sprint:['One-minute challenge',[60],'seconds',60],perq:['Timed set',[25],'seconds each',25],cont:['Continuous',[3,5,10,15,20],'minutes',5],target:['Question target',[10,15,20,30,50],'questions',15],mixed:['Timed mixed set',[10,15,20,30,50],'questions',20],practice:['Untimed practice',[],'',0]};
-let T=null,sel=['sq'],mode='mixed',val=20,count=20,brk=0,last=null;
+const MODES={sprint:['One-minute challenge',[60],'seconds',60],perq:['Timed set',[25],'seconds each',25],cont:['Continuous',[3,5,10,15,20],'minutes',5],target:['Question target',[10,15,20,30,50],'questions',15],mixed:['Endless timed game',[],'',0],practice:['Untimed practice',[],'',0]};
+let T=null,sel=['sq'],mode='mixed',val=0,count=20,brk=0,last=null;
 const opts=(a,v)=>a.map(x=>`<option${x==v?' selected':''}>${x}</option>`).join('');
 const btn=(t,f,c='')=>`<button class="${c}" onclick="${f}">${t}</button>`;
 function streak(){let n=0,t=new Date();if(!S.days[day(t)])t.setDate(t.getDate()-1);while(S.days[day(t)]){n++;t.setDate(t.getDate()-1)}return n}
@@ -83,17 +83,17 @@ function go(p){
  if(T){if(!confirm('End this test?'))return;return finish()}
  $('#nav').innerHTML=`<div class="brand"><i>∑</i><span>MATHS STUDIO</span></div>`;
  let h=p=='Home'?'':`${btn('← Home',"go('Home')",'view-back')}<h1>${p}</h1>`;const all=Object.values(S.days).reduce((a,x)=>({n:a.n+x.n,c:a.c+x.c}),{n:0,c:0}),td=S.days[day()]||{n:0,c:0};
- if(p=='Home')h=`<section class="home-hero"><p>MATHS STUDIO · DAILY PRACTICE</p><h1>Think fast. Stay sharp.</h1><p>${streak()} day streak · ${td.c} solved today · ${acc(all)}% all-time accuracy</p><div class="home-actions">${btn('<b>1-minute challenge</b><span>One fixed minute · quick mixed questions</span>',"quick('all')",'home-action go')}${btn('<b>Timed game</b><span>20 questions · 25 seconds each</span>',"timed('all')",'home-action')}</div></section><h2>Explore</h2><div class="home-actions">${btn('<b>Practice</b><span>Choose a quick topic</span>',"go('Practice')",'home-action')}${btn('<b>Topics</b><span>Build a focused session</span>',"go('Topics')",'home-action')}${btn(`<b>Review</b><span>${due().length} items due · weak topics</span>`,"go('Review')",'home-action')}${btn('<b>Progress</b><span>Scores and recent sessions</span>',"go('Progress')",'home-action')}${btn('<b>Settings</b><span>Difficulty, theme, backup</span>',"go('Settings')",'home-action')}</div>`;
- if(p=='Practice')h+=`<p>Start a 25-second-per-question timed set with one topic, or choose a quick one-minute drill.</p><div class="grid">${['sq','cube','table','mul','pct','ratio','trick','add'].map(i=>btn(C[i][0],`quick('${i}')`)).join('')}${btn('Start timed mixed set · 20 questions',"timed('all')",'go')}${btn('Revision queue','revise()')}</div>`;
+ if(p=='Home')h=`<section class="home-hero"><p>MATHS STUDIO · DAILY PRACTICE</p><h1>Think fast. Stay sharp.</h1><p>${streak()} day streak · ${td.c} solved today · ${acc(all)}% all-time accuracy</p><div class="home-actions">${btn('<b>1-minute challenge</b><span>One fixed minute · quick mixed questions</span>',"quick('all')",'home-action go')}${btn('<b>Endless timed game</b><span>Starts at 25s · speeds up to 10s · ends on timeout</span>',"timed('all')",'home-action')}</div></section><h2>Explore</h2><div class="home-actions">${btn('<b>Practice</b><span>Choose a quick topic</span>',"go('Practice')",'home-action')}${btn('<b>Topics</b><span>Build a focused session</span>',"go('Topics')",'home-action')}${btn(`<b>Review</b><span>${due().length} items due · weak topics</span>`,"go('Review')",'home-action')}${btn('<b>Progress</b><span>Scores and recent sessions</span>',"go('Progress')",'home-action')}${btn('<b>Settings</b><span>Difficulty, theme, backup</span>',"go('Settings')",'home-action')}</div>`;
+ if(p=='Practice')h+=`<p>Try the endless timed game or choose a quick one-minute topic drill.</p><div class="grid">${['sq','cube','table','mul','pct','ratio','trick','add'].map(i=>btn(C[i][0],`quick('${i}')`)).join('')}${btn('Start endless mixed game',"timed('all')",'go')}${btn('Revision queue','revise()')}</div>`;
  if(p=='Topics'||p=='Memory Training'||p=='Mixed Tests'){
-  if(p=='Mixed Tests'){mode='mixed';val=20;if(sel.length<2)sel=[...ids]}else if(!['mixed','target','perq','practice','cont','sprint'].includes(mode)){mode='mixed';val=20}
+  if(p=='Mixed Tests'){mode='mixed';val=0;if(sel.length<2)sel=[...ids]}else if(!['mixed','target','perq','practice','cont','sprint'].includes(mode)){mode='mixed';val=0}
   if(p=='Memory Training')sel=sel.filter(i=>mem.includes(i)).length?sel.filter(i=>mem.includes(i)):['sq'];
   const list=p=='Memory Training'?mem:ids;h+='<p>Tap to select one or more.</p>'+(p=='Mixed Tests'?btn('Select all',`sel=[...ids];go('${p}')`)+btn('Clear',`sel=[];go('${p}')`):'');
   for(const g of['Basic','Memory','Fast','Exam']){const a=list.filter(i=>C[i][1]==g);if(a.length)h+=`<h3>${g}</h3><div class="grid">`+a.map(i=>btn(C[i][0],`tog('${i}',this)`,sel.includes(i)?'on':'')).join('')+'</div>'}
   const m=MODES[mode];
   h+=`<label>Mode <select onchange="mode=this.value;val=MODES[mode][3];go('${p}')">${Object.entries(MODES).map(([k,x])=>`<option value="${k}"${k==mode?' selected':''}>${x[0]}</option>`).join('')}</select></label>`+
   (m[1].length?`<label>Limit <select onchange="val=+this.value">${opts(m[1],val)}</select> ${m[2]}</label>`:'')+
-  (mode=='perq'?`<label>Questions <select onchange="count=+this.value">${opts([10,20,30,50,100],count)}</select></label>`:'')+(mode=='mixed'?'<p class="play-meta">25 seconds per question · moves on automatically</p>':'')+
+  (mode=='perq'?`<label>Questions <select onchange="count=+this.value">${opts([10,20,30,50,100],count)}</select></label>`:'')+(mode=='mixed'?'<p class="play-meta">No question cap. Starts at 25 seconds, drops by 1 second per correct answer to a 10-second minimum. One timeout ends the game.</p>':'')+
   (mode=='cont'?`<label>Break every <select onchange="brk=+this.value">${opts([0,5,10],brk)}</select> minutes (0 = none)</label>`:'')+
   diff()+btn('Start test','start()','go big')}
  if(p=='Review')h+=`<p>Focus on topics that need another pass.</p>`+(weak().length?weak().map(([i,o])=>`<div class="box row"><span><b>${C[i][0]}</b><br>${acc(o)}% accuracy · ${(o.t/o.n).toFixed(1)} sec average</span>${btn('Practise',`quick('${i}')`)}</div>`).join(''):'<div class="box">Finish a few rounds to see personalized topic suggestions.</div>')+btn(`Revision quiz · ${due().length} due`,'revise()','go big')+due().slice(0,10).map(i=>`<div class="box">${esc(i.q)} · missed or slow ${i.miss}×</div>`).join('');
@@ -104,16 +104,16 @@ const diff=()=>`<label>Difficulty <select onchange="S.set.d=this.selectedIndex;s
 const theme=()=>document.documentElement.dataset.t=S.set.theme;
 function tog(i,b){sel=sel.includes(i)?sel.filter(x=>x!=i):[...sel,i];b.classList.toggle('on')}
 function quick(i){sel=i=='all'?[...ids]:[i];mode='sprint';val=60;start()}
-function timed(i){sel=i=='all'?[...ids]:[i];mode='mixed';val=20;start()}
+function timed(i){sel=i=='all'?[...ids]:[i];mode='mixed';val=0;start()}
 function revise(){const q=due().slice(0,20);if(!q.length)return alert('Nothing due yet. Missed and memory items appear here.');retry(q,'Revision')}
 function retry(q,name='Retry'){mode='practice';start(q.map(x=>({q:x.q,a:x.a,s:x.s,cat:x.cat})),name)}
 function start(queue,name){
  if(!queue&&!sel.length)return alert('Select at least one category.');
  const now=Date.now(),limit=mode=='sprint'?60000:mode=='cont'?val*60:0;
- T={mode,queue,name:name||`${MODES[mode][0]} ${val||''} · ${sel.length>1?'Mixed':C[sel[0]][0]} · L${S.set.d+1}`,cats:[...sel],start:now,end:limit?now+limit:0,per:mode=='perq'?25:mode=='mixed'?25:0,n:queue?queue.length:['target','mixed'].includes(mode)?val:mode=='perq'?count:0,brk:mode=='cont'&&brk?now+brk*60000:0,paused:0,log:[],streak:0,max:0,score:0};
+ T={mode,queue,name:name||`${MODES[mode][0]} ${mode=='mixed'?'':val||''} · ${sel.length>1?'Mixed':C[sel[0]][0]} · L${S.set.d+1}`,cats:[...sel],start:now,end:limit?now+limit:0,per:mode=='perq'?25:mode=='mixed'?25:0,n:queue?queue.length:mode=='target'?val:mode=='perq'?count:0,brk:mode=='cont'&&brk?now+brk*60000:0,paused:0,log:[],streak:0,max:0,score:0};
  document.body.classList.add('playing');
- $('#app').innerHTML=`<section class="play"><div class="play-head"><div><div class="play-meta">${mode=='sprint'?'ONE-MINUTE CHALLENGE':'TIMED PRACTICE'}</div><div class="row"><strong id="clock"></strong><span id="score"></span></div></div>${btn('End round','go()')}</div><div id="bar"></div><div class="play-center"><div id="q" aria-live="polite"></div><div id="msg" aria-live="polite"></div></div><input id="ans" inputmode="decimal" autocomplete="off" aria-label="Type your answer"><small style="text-align:center;color:var(--muted)">${mode=='sprint'?'Correct answers advance automatically':'Each question has 25 seconds · correct answers move on'}</small></section>`;
- $('#ans').addEventListener('input',()=>{if(!T)return;const v=$('#ans').value.trim();T.cur.mine=v;if(v&&check(v,T.cur.a)){record(true);if(T.n&&T.log.length>=T.n)return finish();next();tick()}});
+ $('#app').innerHTML=`<section class="play"><div class="play-head"><div><div class="play-meta">${mode=='sprint'?'ONE-MINUTE CHALLENGE':mode=='mixed'?'ENDLESS TIMED GAME':'TIMED PRACTICE'}</div><div class="row"><strong id="clock"></strong><span id="score"></span></div></div>${btn('End round','go()')}</div><div id="bar"></div><div class="play-center"><div id="q" aria-live="polite"></div><div id="msg" aria-live="polite"></div></div><input id="ans" inputmode="decimal" autocomplete="off" aria-label="Type your answer"><small style="text-align:center;color:var(--muted)">${mode=='sprint'?'Correct answers advance automatically':mode=='mixed'?'Correct answers advance. The limit decreases to 10 seconds.':'Each question has 25 seconds. Correct answers move on.'}</small></section>`;
+ $('#ans').addEventListener('input',()=>{if(!T)return;const v=$('#ans').value.trim();T.cur.mine=v;if(v&&check(v,T.cur.a)){record(true);if(T.mode=='mixed')T.per=Math.max(10,T.per-1);if(T.n&&T.log.length>=T.n)return finish();next();tick()}});
  next();T.id=setInterval(tick,100);tick()}
 function pick(){
  if(T.queue)return T.queue[T.log.length];
@@ -124,11 +124,11 @@ function next(){const x=pick();T.cur={q:x.q,a:x.a,s:x.s,cat:x.cat,tries:[],t0:Da
 function tick(){
  if(!T||T.paused)return;const now=Date.now(),c=T.cur;
  if(T.end&&now>=T.end)return finish();
- if(T.per&&now-c.t0>=T.per*1000){record(false);if(T.n&&T.log.length>=T.n)return finish();next();return}
+ if(T.per&&now-c.t0>=T.per*1000){record(false);if(T.mode=='mixed'||(T.n&&T.log.length>=T.n))return finish();next();return}
  const left=T.per?T.per*1000-(now-c.t0):T.end?T.end-now:0;
  $('#clock').textContent=T.mode=='practice'?'Untimed':left?Math.ceil(left/1000)+' s left':Math.floor((now-T.start)/1000)+' s';
  $('#bar').style.width=(T.per?left/T.per/10:T.end?left/(T.end-T.start)*100:100)+'%';
- $('#score').textContent=`Score ${T.score}${T.n?` · ${T.log.length+1}/${T.n}`:''}`;
+ $('#score').textContent=`Score ${T.score} · ${T.log.length} solved${T.n?` / ${T.n}`:''}`;
  if(T.brk&&now>=T.brk){T.paused=now;$('#q').textContent='Take a break';$('#ans').disabled=true;$('#msg').innerHTML=btn('Resume','resume()')}}
 function resume(){const g=Date.now()-T.paused;T.start+=g;T.end+=g;T.cur.t0+=g;T.brk=Date.now()+brk*60000;T.paused=0;$('#ans').disabled=false;$('#q').textContent=T.cur.q;$('#msg').textContent='';$('#ans').focus()}
 function record(ok){
