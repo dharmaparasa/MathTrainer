@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maths Speed Trainer</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#14213d">
+<style>
+:root{--bg:#f3f6fa;--fg:#14213d;--card:#fff;--line:#cbd5e3;--ac:#1d4ed8;--warn:#e89b00;--ok:#0a7d4b;--no:#c62b3b;color-scheme:light}
+[data-t=dark]{--bg:#0f1a30;--fg:#edf2fa;--card:#182643;--line:#32456b;--ac:#6ea0ff;--warn:#ffbe3d;--ok:#46d193;--no:#ff7885;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+nav{display:flex;overflow-x:auto;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;border-bottom:1px solid var(--line)}
+main{max-width:640px;margin:auto;padding:16px 16px 48px}
+button,select,input,.file{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+button{cursor:pointer;white-space:nowrap}.on,.go{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0}.grid button{white-space:normal;text-align:left}
+.box{background:var(--card);border-left:4px solid var(--ac);padding:12px;margin:8px 0;overflow-wrap:anywhere}
+label{display:block;margin:10px 0}h1,h2,h3{line-height:1.2}
+#q{font-size:clamp(1.8rem,8vw,3rem);font-weight:700;text-align:center;margin:28px 0;white-space:pre-line}
+#ans{width:100%;font-size:2.2rem;text-align:center}.big{width:100%;font-size:1.3rem;margin-top:10px}
+#bar{height:8px;background:var(--warn);width:100%}#msg{min-height:1.5em;text-align:center;color:var(--no)}
+.row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+</style></head><body><nav id="nav"></nav><main id="app"></main>
+<script id="gen">
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),P=a=>a[R(0,a.length-1)],N=n=>+n.toFixed(4);
+const gcd=(a,b)=>b?gcd(b,a%b):a,D=d=>R(10**(d+1),10**(d+2)-1);
+const C={
+add:['Add / subtract','Basic',d=>{let a=D(d),b=D(d);if(a<b)[a,b]=[b,a];return P([0,1])?[`${a} + ${b}`,a+b,`Add place values left to right: ${a} + ${b-b%100} = ${a+b-b%100}, then + ${b%100} = ${a+b}.`]:[`${a} − ${b}`,a-b,`Subtract in chunks: ${a} − ${b-b%100} = ${a-b+b%100}, then − ${b%100} = ${a-b}.`]}],
+mul:['Multiply / divide','Basic',d=>{let a=R(11,[30,99,299,999][d]),b=R(3,[9,19,49,99][d]);return P([0,1])?[`${a} × ${b}`,a*b,`Split: ${a-a%10}×${b} + ${a%10}×${b} = ${(a-a%10)*b} + ${a%10*b} = ${a*b}.`]:[`${a*b} ÷ ${b}`,a,`Think ${b} × ? = ${a*b}. Build from ${b}×${a-a%10} = ${b*(a-a%10)}, leaving ${b*(a%10)}.`]}],
+table:['Tables 1–30','Memory',d=>{let a=R(2,[10,15,22,30][d]),b=R(2,d>1?20:10);return P([0,0,1])?[`${a} × ? = ${a*b}`,b,`Reverse the ${a} table: ${a} × ${b} = ${a*b}.`]:[`${a} × ${b}`,a*b,b>10?`${a}×10 + ${a}×${b-10} = ${a*10} + ${a*(b-10)}.`:`Recall the ${a} table: ${a*b}.`]}],
+bod:['BODMAS','Basic',d=>{let a=R(5,20*(d+1)),b=R(2,9+3*d),c=R(2,9+3*d),e=R(2,9);return[`${a} + ${b} × ${c} − ${e*c} ÷ ${c}`,a+b*c-e,`× and ÷ first: ${b*c} and ${e}. Then ${a} + ${b*c} − ${e} = ${a+b*c-e}.`]}],
+miss:['Missing numbers','Basic',d=>{let a=D(d),x=D(d);return[`? + ${a} = ${a+x}`,x,`Apply the inverse: ${a+x} − ${a} = ${x}.`]}],
+est:['Estimation','Basic',d=>{let a=R(11,99+200*d),b=R(11,99),x=Math.round(a/10)*10,y=Math.round(b/10)*10;return[`Round each to nearest 10, then multiply:\n${a} × ${b}`,x*y,`${x} × ${y} = ${x*y}.`]}],
+sq:['Squares 1–100','Memory',d=>{let n=R(1,[25,40,60,100][d]),b=Math.round(n/10)*10,k=n-b;return[`${n}²`,n*n,`(a+b)(a−b)+b²: ${n-Math.abs(k)}×${n+Math.abs(k)} + ${k*k} = ${n*n}.`]}],
+cube:['Cubes 1–30','Memory',d=>{let n=R(1,[10,15,20,30][d]);return[`${n}³`,n**3,`${n}² × ${n} = ${n*n} × ${n} = ${n**3}.`]}],
+sqrt:['Square roots','Memory',d=>{let n=R(2,[20,40,70,100][d]);return[`√${n*n}`,n,`Last digit ${n*n%10} narrows the unit digit; compare with tens squares to get ${n}.`]}],
+cbrt:['Cube roots','Memory',d=>{let n=R(2,[10,15,30,99][d]);return[`∛${n**3}`,n,`The cube's last digit fixes the unit digit (2↔8, 3↔7, others same). Drop 3 digits to find tens: ${n}.`]}],
+frac:['Fraction ⇄ %','Memory',d=>{let b=P([[2,4,5,10],[3,4,5,8,20],[6,7,8,9,12,16],[7,9,11,12,13,15,16]][d]),a=R(1,b-1),v=N(a*100/b),t=`1/${b} = ${N(100/b)}%, so ${a}/${b} = ${a}×${N(100/b)} ≈ ${v}%.`;return P([0,1,2])==0?[`${a}/${b} as a decimal`,N(a/b),t]:P([0,1])?[`${a}/${b} = ?%`,v,t]:[`${v}% of ${b*R(2,20)}`,0,t]}],
+equiv:['Equivalents','Memory',d=>{let[q,a,t]=P([['π to 2 decimals',3.14,'π ≈ 22/7'],['√2 to 2 decimals',1.41,'1.414'],['√3 to 2 decimals',1.73,'1.732'],['1 km/h × 18 = ? m/s',5,'× 5/18'],['1 m/s in km/h',3.6,'× 18/5'],['2¹⁰',1024,'2⁵ = 32, 32² = 1024'],['3⁵',243,'9×9×3'],['7!',5040,'6! = 720, ×7'],['Sum of 1 to 100',5050,'n(n+1)/2']]);return[q,a,t]}],
+trick:['×5, 9, 11, 25…','Fast',d=>{let m=P([5,9,11,25,50,99,101,125]),n=R(12,[50,99,499,999][d]),t={5:`${n}×10÷2`,9:`${n}×10 − ${n}`,11:`${n}×10 + ${n}`,25:`${n}×100÷4`,50:`${n}×100÷2`,99:`${n}×100 − ${n}`,101:`${n}×100 + ${n}`,125:`${n}×1000÷8`}[m];return[`${n} × ${m}`,n*m,`${t} = ${n*m}.`]}],
+sq5:['Square ending in 5','Fast',d=>{let a=R(1,[9,12,19,40][d]),n=a*10+5;return[`${n}²`,n*n,`${a}×${a+1} = ${a*(a+1)}, then append 25 → ${n*n}.`]}],
+near:['Near 50 & 100','Fast',d=>{if(P([0,1])){let b=P([50,100]),k=R(-4-3*d,4+3*d),n=b+k;return[`${n}²`,n*n,b==50?`(25 ${k<0?'−':'+'} ${Math.abs(k)})×100 + ${k*k} = ${n*n}.`:`(${n}${k<0?'−':'+'}${Math.abs(k)})×100 + ${k*k} = ${n*n}.`]}let a=100+R(-12,12),b=100+R(-12,12);return[`${a} × ${b}`,a*b,`(${a} + ${b-100})×100 + (${a-100})×(${b-100}) = ${a*b}.`]}],
+div:['Fast division','Fast',d=>{let m=P([5,25,125]),q=R(4,[20,80,300,900][d]),f=1000/m;return[`${q*m} ÷ ${m}`,q,`${q*m} × ${f} ÷ 1000 = ${q}.`]}],
+lcm:['LCM / HCF','Fast',d=>{let g=R(2,6+3*d),a=g*R(2,5+2*d),b=g*R(2,5+2*d),h=gcd(a,b);return P([0,1])?[`HCF of ${a}, ${b}`,h,`Repeatedly take differences (Euclid): HCF = ${h}.`]:[`LCM of ${a}, ${b}`,a*b/h,`${a} × ${b} ÷ HCF ${h} = ${a*b/h}.`]}],
+rem:['Divisibility','Fast',d=>{let m=P([3,4,8,9,11]),n=D(d+1);return[`Remainder: ${n} ÷ ${m}`,n%m,{3:'Use the digit sum mod 3.',4:'Use the last 2 digits.',8:'Use the last 3 digits.',9:'Use the digit sum mod 9.',11:'Alternating digit sum from the right, mod 11.'}[m]+` Remainder ${n%m}.`]}],
+pct:['Percentages','Exam',d=>{let p=P(d<2?[5,10,15,20,25,50]:[12,18,35,45,65,85]),n=R(2,20+20*d)*20;return[`${p}% of ${n}`,p*n/100,`10% = ${n/10}, 1% = ${n/100}. Combine for ${p}% = ${p*n/100}.`]}],
+succ:['Successive %','Exam',d=>{let a=P([10,20,25,30,40,50]),b=P([10,20,30,40]),v=a+b+a*b/100;return[`Net % rise after +${a}% then +${b}%`,v,`a + b + ab/100 = ${a} + ${b} + ${a*b/100} = ${v}.`]}],
+ratio:['Ratio / proportion','Exam',d=>{let a=R(1,7),b=R(a+1,12),k=R(3,20*(d+1));return[`Split ${(a+b)*k} in ratio ${a}:${b}. Larger share?`,b*k,`1 part = ${(a+b)*k}÷${a+b} = ${k}; ×${b} = ${b*k}.`]}],
+avg:['Average','Exam',d=>{let m=R(20,50+100*d),x=R(1,9),y=R(1,9),v=[m-x,m+x,m-y,m+y,m].sort(()=>Math.random()-.5);return[`Average of ${v.join(', ')}`,m,`Take ${m} as base; deviations cancel to 0.`]}],
+pl:['Profit & discount','Exam',d=>{let c=R(2,20+20*d)*100,p=P([5,10,20,25,40]),k=P([10,20]),s=c*(100+p)/100;return P([0,1,2])==0?[`CP ${c}, profit ${p}%. SP?`,s,`${c} + ${p}% of ${c} = ${s}.`]:P([0,1])?[`CP ${c}, loss ${p}%. SP?`,c-c*p/100,`${c} × ${100-p}% = ${c-c*p/100}.`]:[`Marked ${c}, discounts ${p}% and ${k}%. Price?`,N(c*(100-p)*(100-k)/1e4),`${c} → ${c*(100-p)/100} → less ${k}%.`]}],
+int:['SI & CI','Exam',d=>{let p=R(1,10+10*d)*1000,r=P([4,5,8,10,12,20]),t=R(2,4);return P([0,1])?[`SI: ₹${p}, ${r}% for ${t} years`,p*r*t/100,`Total rate ${r*t}% of ${p}.`]:[`CI: ₹${p}, ${r}% for 2 years`,N(p*(2*r+r*r/100)/100),`Effective rate = 2r + r²/100 = ${N(2*r+r*r/100)}%.`]}],
+mix:['Mixture / alligation','Exam',d=>{let a=R(10,40),x=R(1,5),y=R(1,5),m=a+x*R(1,3+d),b=m+(m-a)*y/x;b=N(b);return[`Mix ₹${a}/kg and ₹${N(b)}/kg to get ₹${m}/kg.\nKg of cheaper per ${x} kg dearer?`,y,`Alligation: cheap:dear = (${b}−${m}):(${m}−${a}) = ${y}:${x}.`]}],
+age:['Ages','Exam',d=>{let s=R(5,20),k=R(2,5),f=s*k,t=R(2,10);return[`Father is ${k}× son's age. Sum is ${f+s}.\nFather's age after ${t} years?`,f+t,`Son = ${f+s}÷${k+1} = ${s}; father ${f}, plus ${t}.`]}],
+part:['Partnership','Exam',d=>{let a=R(2,9),b=R(2,9),k=R(2,20)*100;return[`A invests ${a}000, B ${b}000. Profit ${(a+b)*k}.\nA's share?`,a*k,`Ratio ${a}:${b}; one part = ${k}.`]}],
+work:['Time & work','Exam',d=>{let[a,b]=P([[3,6],[4,12],[6,12],[10,15],[12,24],[20,30],[15,30],[12,36],[30,45]]),k=R(1,1+d);a*=k;b*=k;return[`A takes ${a} days, B ${b} days.\nDays together?`,a*b/(a+b),`ab/(a+b) = ${a*b}/${a+b}.`]}],
+speed:['Speed & trains','Exam',d=>{let s=P([36,54,72,90,108]),v=s*5/18,t=R(5,20+5*d);return[`Train at ${s} km/h passes a pole in ${t} s.\nLength (m)?`,v*t,`${s}×5/18 = ${v} m/s; ×${t} = ${v*t}.`]}],
+pipe:['Pipes & cisterns','Exam',d=>{let[a,b]=P([[4,6],[6,8],[10,15],[12,18],[20,30],[8,12]]);return[`Inlet fills in ${a} h, leak empties in ${b} h.\nHours to fill with both?`,a*b/(b-a),`ab/(b−a) = ${a*b}/${b-a}.`]}],
+num:['Fractions & numbers','Exam',d=>{let b=P([3,4,5,6,8,9,12]),a=R(1,b-1),n=b*R(4,15*(d+1));return P([0,1])?[`${a}/${b} of ${n}`,a*n/b,`${n}÷${b} = ${n/b}, ×${a}.`]:[`Unit digit of ${n}²`,n*n%10,`Square only the unit digit ${n%10}.`]}],
+di:['Data interpretation','Exam',d=>{let v=[1,2,3,4].map(()=>R(2,20+10*d)*10),s=v.reduce((a,b)=>a+b),t=`Sales\nQ1 ${v[0]} | Q2 ${v[1]}\nQ3 ${v[2]} | Q4 ${v[3]}\n`;return P([0,1])?[t+'Average?',s/4,`${s} ÷ 4.`]:[t+'Q1 as % of total?',N(v[0]*100/s),`${v[0]} ÷ ${s} × 100.`]}]
+};
+function make(id,d){let[q,a,s]=C[id][2](d),m=q.match(/^([\d.]+)% of (\d+)$/);if(id=='frac'&&m)a=N(m[1]*m[2]/100);return{q,a,s,cat:id}}
+function check(input,a){let t=String(input).trim().replace(/,/g,''),v=/^-?\d+\/\d+$/.test(t)?t.split('/')[0]/t.split('/')[1]:t===''?NaN:Number(t);return Math.abs(v-a)<=(Number.isInteger(a)?1e-9:.01)}
+</script>
+<script>
+const KEY='mst1',$=s=>document.querySelector(s),ids=Object.keys(C),mem=ids.filter(i=>C[i][1]=='Memory');
+const blank=()=>({hist:[],days:{},cats:{},best:{},items:{},set:{theme:'light',d:1,strict:true}});
+let S=blank();try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save progress.')}};
+const day=(t=Date.now())=>new Date(t).toLocaleDateString('en-CA'),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const MODES={sprint:['Challenge',[30,60,120],'seconds',60],perq:['Per-question timer',[3,5,7,10,15,20],'seconds each',10],cont:['Continuous',[5,10,15,20,30],'minutes',10],target:['Question target',[10,20,30,50,100],'questions',20],mixed:['Mixed test',[10,20,30,50,100],'questions',20],practice:['Untimed practice',[],'',0]};
+let T=null,sel=['sq'],mode='sprint',val=60,count=20,brk=0,last=null;
+const opts=(a,v)=>a.map(x=>`<option${x==v?' selected':''}>${x}</option>`).join('');
+const btn=(t,f,c='')=>`<button class="${c}" onclick="${f}">${t}</button>`;
+function streak(){let n=0,t=new Date();if(!S.days[day(t)])t.setDate(t.getDate()-1);while(S.days[day(t)]){n++;t.setDate(t.getDate()-1)}return n}
+const acc=o=>o&&o.n?Math.round(o.c*100/o.n):0;
+const weak=()=>Object.entries(S.cats).filter(e=>C[e[0]]).sort((a,b)=>acc(a[1])-acc(b[1])||b[1].t/b[1].n-a[1].t/a[1].n).slice(0,5);
+const due=()=>Object.values(S.items).filter(i=>i.due<=Date.now()).sort((a,b)=>b.miss-a.miss);
+const TABS=['Home','Quick Practice','Categories','Memory Training','Mixed Tests','Weak Areas','Progress','Settings'];
+function go(p){
+ if(T){if(!confirm('End this test?'))return;return finish()}
+ $('#nav').innerHTML=TABS.map(t=>btn(t,`go('${t}')`,t==p?'on':'')).join('');
+ let h=`<h2>${p}</h2>`;const all=Object.values(S.days).reduce((a,x)=>({n:a.n+x.n,c:a.c+x.c}),{n:0,c:0}),td=S.days[day()]||{n:0,c:0};
+ if(p=='Home')h=`<h1>${streak()}-day streak</h1><div class="box">Today: ${td.c} solved, ${acc(td)}% accuracy<br>All time: ${all.c} solved, ${acc(all)}% accuracy<br>Due for revision: ${due().length}</div><div class="grid">${btn('Start 60 s squares',"quick('sq')",'go')}${btn('Start 60 s mixed',"quick('all')")}${btn('Revise due items','revise()')}</div>`;
+ if(p=='Quick Practice')h+='<p>One tap starts a 60-second challenge.</p><div class="grid">'+['sq','cube','table','mul','pct','ratio','trick','add'].map(i=>btn(C[i][0],`quick('${i}')`)).join('')+btn('Mixed',"quick('all')")+'</div>';
+ if(p=='Categories'||p=='Memory Training'||p=='Mixed Tests'){
+  if(p=='Mixed Tests'){mode='mixed';val=20;if(sel.length<2)sel=[...ids]}else if(mode=='mixed'){mode='sprint';val=60}
+  if(p=='Memory Training')sel=sel.filter(i=>mem.includes(i)).length?sel.filter(i=>mem.includes(i)):['sq'];
+  const list=p=='Memory Training'?mem:ids;h+='<p>Tap to select one or more.</p>'+(p=='Mixed Tests'?btn('Select all',`sel=[...ids];go('${p}')`)+btn('Clear',`sel=[];go('${p}')`):'');
+  for(const g of['Basic','Memory','Fast','Exam']){const a=list.filter(i=>C[i][1]==g);if(a.length)h+=`<h3>${g}</h3><div class="grid">`+a.map(i=>btn(C[i][0],`tog('${i}',this)`,sel.includes(i)?'on':'')).join('')+'</div>'}
+  const m=MODES[mode];
+  h+=`<label>Mode <select onchange="mode=this.value;val=MODES[mode][3];go('${p}')">${Object.entries(MODES).map(([k,x])=>`<option value="${k}"${k==mode?' selected':''}>${x[0]}</option>`).join('')}</select></label>`+
+  (m[1].length?`<label>Limit <select onchange="val=+this.value">${opts(m[1],val)}</select> ${m[2]}</label>`:'')+
+  (mode=='perq'?`<label>Questions <select onchange="count=+this.value">${opts([10,20,30,50,100],count)}</select></label>`:'')+
+  (mode=='cont'?`<label>Break every <select onchange="brk=+this.value">${opts([0,5,10],brk)}</select> minutes (0 = none)</label>`:'')+
+  diff()+btn('Start test','start()','go big')}
+ if(p=='Weak Areas')h+=(weak().length?weak().map(([i,o])=>`<div class="box row"><span>${C[i][0]}<br>${acc(o)}% · ${(o.t/o.n).toFixed(1)} s average</span>${btn('Practise',`quick('${i}')`)}</div>`).join(''):'<p>Finish a test to see your weak areas.</p>')+btn(`Revision quiz (${due().length} due)`,'revise()','go big')+due().slice(0,15).map(i=>`<div class="box">${esc(i.q)} · missed or slow ${i.miss}×</div>`).join('');
+ if(p=='Progress')h+=`<div class="box">Solved ${all.c} · accuracy ${acc(all)}% · streak ${streak()} days</div><h3>Daily</h3>${Object.entries(S.days).sort().reverse().slice(0,14).map(([k,v])=>`<div>${k}: ${v.c} solved, ${acc(v)}%</div>`).join('')}<h3>Best scores</h3>${Object.entries(S.best).map(([k,v])=>`<div>${esc(k)}: ${v}</div>`).join('')}<h3>Categories</h3>${Object.entries(S.cats).map(([i,o])=>`<div>${C[i]?.[0]}: ${o.c}/${o.n} (${acc(o)}%)</div>`).join('')}<h3>Recent tests</h3>${S.hist.slice(0,20).map(x=>`<div class="box">${x.date} · ${esc(x.name)}<br>${x.c} correct, ${x.acc}%, score ${x.score}</div>`).join('')}`;
+ if(p=='Settings')h+=diff()+`<label>Theme <select onchange="S.set.theme=this.value;save();theme()">${opts(['light','dark'],S.set.theme)}</select></label><label><input type="checkbox"${S.set.strict?' checked':''} onchange="S.set.strict=this.checked;save()"> Strict mode: a per-question timeout ends the test</label>${btn('Export backup','exp()')} <label class="file">Import backup <input type="file" accept=".json" onchange="imp(this.files[0])"></label>${btn('Reset progress','reset()')}`;
+ $('#app').innerHTML=h}
+const diff=()=>`<label>Difficulty <select onchange="S.set.d=this.selectedIndex;save()">${['Beginner','Easy','Moderate','Advanced'].map((x,i)=>`<option${i==S.set.d?' selected':''}>${x}</option>`).join('')}</select></label>`;
+const theme=()=>document.documentElement.dataset.t=S.set.theme;
+function tog(i,b){sel=sel.includes(i)?sel.filter(x=>x!=i):[...sel,i];b.classList.toggle('on')}
+function quick(i){sel=i=='all'?[...ids]:[i];mode='sprint';val=60;start()}
+function revise(){const q=due().slice(0,20);if(!q.length)return alert('Nothing due yet. Missed and memory items appear here.');retry(q,'Revision')}
+function retry(q,name='Retry'){mode='practice';start(q.map(x=>({q:x.q,a:x.a,s:x.s,cat:x.cat})),name)}
+function start(queue,name){
+ if(!queue&&!sel.length)return alert('Select at least one category.');
+ const now=Date.now(),limit=mode=='sprint'?val:mode=='cont'?val*60:0;
+ T={mode,queue,name:name||`${MODES[mode][0]} ${val||''} · ${sel.length>1?'Mixed':C[sel[0]][0]} · L${S.set.d+1}`,cats:[...sel],start:now,end:limit?now+limit*1000:0,per:mode=='perq'?val:0,n:queue?queue.length:['target','mixed'].includes(mode)?val:mode=='perq'?count:0,brk:mode=='cont'&&brk?now+brk*60000:0,paused:0,log:[],streak:0,max:0,score:0};
+ $('#app').innerHTML=`<div class="row"><span id="clock"></span><span id="score"></span>${btn('End test','go()')}</div><div id="bar"></div><div id="q"></div><input id="ans" inputmode="decimal" autocomplete="off" aria-label="Answer"><button id="sub" class="go big" onclick="submit()">Submit answer</button><div id="msg" aria-live="polite"></div><small>Decimals: give 2 places.</small>`;
+ $('#ans').onkeydown=e=>{if(e.key=='Enter'&&!e.repeat)submit()};
+ next();T.id=setInterval(tick,100);tick()}
+function pick(){
+ if(T.queue)return T.queue[T.log.length];
+ const c=P(T.cats),d=due().filter(i=>i.cat==c&&i.q!=T.cur?.q);
+ if(d.length&&Math.random()<.35)return d[R(0,Math.min(4,d.length-1))];
+ let x,k=0;do x=make(c,S.set.d);while(x.q==T.cur?.q&&++k<9);return x}
+function next(){const x=pick();T.cur={q:x.q,a:x.a,s:x.s,cat:x.cat,tries:[],t0:Date.now(),done:false};$('#q').textContent=x.q;$('#ans').value='';$('#msg').textContent='';$('#ans').focus()}
+function tick(){
+ if(!T||T.paused)return;const now=Date.now(),c=T.cur;
+ if(T.end&&now>=T.end)return finish();
+ if(T.per&&now-c.t0>=T.per*1000){record(false);if(S.set.strict||T.log.length>=T.n)return finish();next();return}
+ const left=T.per?T.per*1000-(now-c.t0):T.end?T.end-now:0;
+ $('#clock').textContent=T.mode=='practice'?'Untimed':left?Math.ceil(left/1000)+' s left':Math.floor((now-T.start)/1000)+' s';
+ $('#bar').style.width=(T.per?left/T.per/10:T.end?left/(T.end-T.start)*100:100)+'%';
+ $('#score').textContent=`Score ${T.score}${T.n?` · ${T.log.length+1}/${T.n}`:''}`;
+ if(T.brk&&now>=T.brk){T.paused=now;$('#q').textContent='Take a break';$('#ans').disabled=$('#sub').disabled=true;$('#msg').innerHTML=btn('Resume','resume()')}}
+function resume(){const g=Date.now()-T.paused;T.start+=g;T.end+=g;T.cur.t0+=g;T.brk=Date.now()+brk*60000;T.paused=0;$('#ans').disabled=$('#sub').disabled=false;$('#q').textContent=T.cur.q;$('#msg').textContent='';$('#ans').focus()}
+function submit(){
+ if(!T||T.paused)return;tick();if(!T)return;
+ const v=$('#ans').value.trim();if(!v)return;const c=T.cur;
+ if(!check(v,c.a)){c.tries.push(v);T.streak=0;T.score=Math.max(0,T.score-2);$('#msg').textContent='Not correct. Try again.';$('#ans').select();return}
+ c.mine=v;record(true);if(T.n&&T.log.length>=T.n)return finish();next();tick()}
+function record(ok){
+ const c=T.cur;c.ok=ok;c.time=(Date.now()-c.t0)/1000;T.log.push(c);
+ if(ok){T.score+=10;if(!c.tries.length)T.max=Math.max(T.max,++T.streak)}else T.streak=0;
+ const good=ok&&!c.tries.length,d=S.days[day()]||={n:0,c:0},o=S.cats[c.cat]||={n:0,c:0,t:0},att=c.tries.length+1;
+ d.n+=att;o.n+=att;o.t+=c.time;if(ok){d.c++;o.c++}
+ const k=c.cat+':'+c.q,slow=c.time>(C[c.cat][1]=='Exam'?30:8),it=S.items[k];
+ if(it||!good||slow||mem.includes(c.cat)){const x=it||{q:c.q,a:c.a,s:c.s,cat:c.cat,box:0,miss:0};if(good&&!slow)x.box=Math.min(5,x.box+1);else{x.box=0;x.miss++}x.due=Date.now()+[0,1,3,7,14,30][x.box]*864e5;S.items[k]=x}
+ save()}
+function finish(){
+ const t=T;clearInterval(t.id);T=null;
+ const c=t.cur;if(!t.log.includes(c)&&c.tries.length){T=t;record(false);T=null;c.unfinished=true}
+ const L=t.log,ok=L.filter(x=>x.ok),wrong=L.filter(x=>x.tries.length).length,miss=L.filter(x=>!x.ok&&!x.unfinished).length,att=L.reduce((a,x)=>a+x.tries.length+(x.unfinished?0:1),0),total=((t.paused||Date.now())-t.start)/1000,ac=att?Math.round(ok.length*100/att):0;
+ if(L.length){S.hist=[{date:day(),name:t.name,c:ok.length,acc:ac,score:t.score},...S.hist].slice(0,100);if(t.mode!='practice')S.best[t.name]=Math.max(S.best[t.name]||0,t.score);save()}
+ last=L.filter(x=>!x.ok||x.tries.length);
+ go('Home');$('#app').innerHTML=`<h2>Results</h2><div class="box">Attempted ${L.length} · correct ${ok.length} · with wrong tries ${wrong} · timed out ${miss}<br>Accuracy ${ac}% · score ${t.score}<br>Total ${total.toFixed(1)} s · average ${ok.length?(ok.reduce((a,x)=>a+x.time,0)/ok.length).toFixed(1):'–'} s · best ${ok.length?Math.min(...ok.map(x=>x.time)).toFixed(1):'–'} s<br>Best streak ${t.max}</div>${last.length?btn('Retry incorrect questions','retry(last)','go big'):''}<h3>Review</h3>`+L.map(x=>`<div class="box" style="border-color:var(--${x.ok&&!x.tries.length?'ok':'no'})"><b style="white-space:pre-line">${esc(x.q)}</b><br>My answers: ${esc([...x.tries,...(x.ok?[x.mine]:[])].join(', ')||'none')}<br>Correct: ${+x.a.toFixed(2)} · ${x.time.toFixed(1)} s<br>Fast method: ${esc(x.s)}</div>`).join('')}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`maths-backup-${day()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+async function imp(f){try{const d=JSON.parse(await f.text());if(!Array.isArray(d.hist)||!d.days||!d.items||!d.cats||!d.best||!d.set)throw 0;S=d;save();theme();go('Home')}catch(e){alert('That file is not a valid backup.')}}
+function reset(){if(confirm('Delete all progress?')){S=blank();save();theme();go('Home')}}
+theme();go('Home');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
