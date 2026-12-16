@@ -1,1 +1,1 @@
-{"name":"Maths Speed Trainer","short_name":"Speed Maths","start_url":"./","scope":"./","display":"standalone","background_color":"#14213d","theme_color":"#14213d","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{"name":"Maths Studio","short_name":"Maths Studio","start_url":"./","scope":"./","display":"standalone","background_color":"#fff9e9","theme_color":"#fff9e9","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
